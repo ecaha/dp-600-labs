@@ -1,0 +1,7 @@
+// DP-600 Extended Lab A · Task A.6 · Live revenue by country in 5-minute buckets (static store attributes + events)
+
+orders_live
+| where event_time > ago(60m)
+| lookup kind=leftouter (external_table('store') | project store_id, country_code) on store_id
+| summarize revenue_eur = round(sum(quantity * unit_price_eur), 2) by country_code, bin(event_time, 5m)
+| render timechart

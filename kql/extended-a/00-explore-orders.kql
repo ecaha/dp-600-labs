@@ -1,0 +1,23 @@
+// DP-600 Extended Lab A · Task A.5 · First look at the live orders
+// Where: eventhouse fabrikam_rt > KQL database fabrikam_rt > fabrikam_rt_queryset
+// Run one query at a time: place the cursor in it and press Shift + Enter.
+
+// 1 - What arrives from the cafés?
+orders_live
+| take 10
+
+// 2 - Column names and types detected by Get data (event_time must be datetime)
+orders_live
+| getschema
+| project ColumnName, ColumnType
+
+// 3 - Order lines in the last 60 minutes (should be several hundred once the cafés are open)
+orders_live
+| where event_time > ago(60m)
+| count
+
+// 4 - Order lines per minute and café
+orders_live
+| where event_time > ago(90m)
+| summarize order_lines = count() by bin(event_time, 1m), store_id
+| render timechart

@@ -1,0 +1,23 @@
+// DP-600 Extended Lab A · Task A.6 · Drill down: which products sell far above their usual pace?
+// Same time logic as the live pulse, at store x product grain, enriched with the product master data.
+
+let tz = "Europe/Prague";
+let demo_hour = int(null);                // set to 11 if the simulator printed DEMO MODE
+let local_now = datetime_utc_to_local(now(), tz);
+let ref_weekday = (toint(dayofweek(local_now) / 1d) + 6) % 7 + 1;
+let ref_hour = coalesce(demo_hour, hourofday(local_now));
+let w_now = iif(isnull(demo_hour), datetime_part("minute", local_now) / 60.0, 1.0);
+let expected = external_table('store_hour_baseline')
+    | where weekday_iso == ref_weekday and (sale_hour == ref_hour or sale_hour == ref_hour - 1)
+    | extend w = iif(sale_hour == ref_hour, w_now, 1.0 - w_now)
+    | summarize expected_qty = sum(expected_qty * w) by store_id, product_id;
+orders_live
+| where event_time > ago(60m)
+| summarize live_qty = sum(quantity) by store_id, product_id
+| lookup kind=leftouter expected on store_id, product_id
+| lookup kind=leftouter (external_table('product') | project product_id, product_name, category) on product_id
+| extend expected_qty = coalesce(expected_qty, 0.0)
+| extend lift = round(live_qty / max_of(expected_qty, 1.0), 1)      // x times the usual pace
+| where live_qty >= 12 and lift >= 4                                 // ignore small numbers and normal noise
+| project store_id, product_id, product_name, category, live_qty, expected_qty = round(expected_qty, 1), lift
+| order by lift desc

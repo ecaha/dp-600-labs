@@ -1,0 +1,12 @@
+// DP-600 Extended Lab A · Task A.6 · Data quality: does the POS sell anything the master data does not know?
+// A left outer lookup keeps every order line; lines without a match get an empty product_name.
+
+orders_live
+| where event_time > ago(60m)
+| lookup kind=leftouter (external_table('product') | project product_id, product_name) on product_id
+| where isempty(product_name)
+| summarize live_qty = sum(quantity),
+            revenue_eur = round(sum(quantity * unit_price_eur), 2),
+            stores = dcount(store_id),
+            first_seen = min(event_time)
+         by product_id

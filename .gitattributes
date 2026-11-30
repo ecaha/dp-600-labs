@@ -1,0 +1,5 @@
+# keep data files byte-identical on every platform (row count / file size checks)
+*.csv text eol=lf
+*.sql text eol=lf
+*.kql text eol=lf
+*.py  text eol=lf

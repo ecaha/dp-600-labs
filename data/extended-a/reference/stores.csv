@@ -1,0 +1,9 @@
+store_id,store_name,city,country_code,store_format,opened_on,seats,open_hour,close_hour,latitude,longitude
+PRG-01,Fabrikam Staroměstská,Praha,CZ,flagship,2019-04-01,60,7,21,50.087,14.421
+PRG-02,Fabrikam Karlín,Praha,CZ,office,2021-09-15,35,7,19,50.0925,14.45
+PRG-03,Fabrikam Hlavní nádraží,Praha,CZ,travel,2022-06-01,20,6,22,50.0831,14.4353
+BRN-01,Fabrikam Náměstí Svobody,Brno,CZ,neighbourhood,2020-03-01,40,7,20,49.1951,16.608
+OVA-01,Fabrikam Stodolní,Ostrava,CZ,neighbourhood,2023-02-01,30,8,20,49.838,18.285
+BTS-01,Fabrikam Staré Mesto,Bratislava,SK,neighbourhood,2021-05-01,38,7,20,48.144,17.108
+BTS-02,Fabrikam Eurovea,Bratislava,SK,mall,2024-03-01,45,9,21,48.1405,17.122
+VIE-01,Fabrikam Neubau,Wien,AT,flagship,2022-10-01,55,7,20,48.201,16.349

@@ -1,0 +1,15 @@
+# local secrets and environment files - never commit
+*.secret*
+.env
+*.env
+lab.env.ps1
+# notebooks copied back from Fabric may contain a connection string
+*-with-secrets.ipynb
+# Python
+__pycache__/
+*.pyc
+.venv/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,32 @@
+// DP-600 Extended Lab A · Task A.6 · Live pulse: is every café running at its usual pace right now?
+// Combines: live events (orders_live, eventhouse table)
+//         + store_hour_baseline and store (warehouse Delta tables, read through OneLake shortcuts)
+// Shortcut names: if yours differ (see Shortcuts in the database explorer), adjust external_table('...').
+
+let tz = "Europe/Prague";                 // all cafés share this time zone; history is in local time
+let demo_hour = int(null);                // set to 11 if the simulator printed DEMO MODE
+let local_now = datetime_utc_to_local(now(), tz);
+let ref_weekday = (toint(dayofweek(local_now) / 1d) + 6) % 7 + 1;      // 1 = Monday ... 7 = Sunday
+let ref_hour = coalesce(demo_hour, hourofday(local_now));
+// The last 60 minutes span two clock hours: weight each hour's baseline by its share of the window
+let w_now = iif(isnull(demo_hour), datetime_part("minute", local_now) / 60.0, 1.0);
+let expected = external_table('store_hour_baseline')
+    | where weekday_iso == ref_weekday and (sale_hour == ref_hour or sale_hour == ref_hour - 1)
+    | extend w = iif(sale_hour == ref_hour, w_now, 1.0 - w_now)
+    | summarize expected_qty = sum(expected_qty * w) by store_id;
+let live = orders_live
+    | where event_time > ago(60m)
+    | summarize live_qty = sum(quantity), last_order = max(event_time) by store_id;
+expected
+| where expected_qty > 0                                   // cafés that should be open now
+| lookup kind=leftouter live on store_id
+| lookup kind=leftouter (external_table('store') | project store_id, store_name, city) on store_id
+| extend live_qty = coalesce(live_qty, long(0))
+| extend pace_pct = round(100.0 * live_qty / expected_qty, 0),
+         minutes_silent = datetime_diff('minute', now(), last_order)
+| extend status = case(isnull(minutes_silent) or minutes_silent >= 15, "silent",
+                       pace_pct < 60, "slow",
+                       pace_pct > 140, "busy",
+                       "normal")
+| project status, store_id, store_name, city, live_qty, expected_qty = round(expected_qty, 0), pace_pct, minutes_silent
+| order by pace_pct asc

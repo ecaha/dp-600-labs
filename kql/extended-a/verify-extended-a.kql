@@ -1,0 +1,23 @@
+// DP-600 Extended Lab A · Verify the real-time side of the lab
+// Where: KQL queryset of fabrikam_rt. Every row should show status = OK.
+
+let live_lines = toscalar(orders_live | where event_time > ago(60m) | count);
+let latest = toscalar(orders_live | summarize max(event_time));
+let stores = toscalar(external_table('store') | count);
+let products = toscalar(external_table('product') | count);
+let baseline = toscalar(external_table('store_hour_baseline') | count);
+let unknown = toscalar(orders_live
+    | where event_time > ago(60m)
+    | lookup kind=leftouter (external_table('product') | project product_id, product_name) on product_id
+    | where isempty(product_name)
+    | count);
+union
+    (print check_name = "1 order lines in the last 60 minutes (> 300)", actual = tostring(live_lines), ok = live_lines > 300),
+    (print check_name = "2 latest order < 2 minutes old (simulator running)", actual = tostring(latest), ok = latest > ago(2m)),
+    (print check_name = "3 store shortcut rows (8)", actual = tostring(stores), ok = stores == 8),
+    (print check_name = "4 product shortcut rows (27 after the fix)", actual = tostring(products), ok = products == 27),
+    (print check_name = "5 baseline shortcut has rows", actual = tostring(baseline), ok = baseline > 0),
+    (print check_name = "6 order lines with unknown products (0 after the fix)", actual = tostring(unknown), ok = unknown == 0)
+| extend status = iif(ok, "OK", "CHECK")
+| project check_name, actual, status
+| order by check_name asc
